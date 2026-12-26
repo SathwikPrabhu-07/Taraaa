@@ -1,37 +1,18 @@
 import ModuleCard from '../components/ModuleCard'
-
-const MODULES = [
-  {
-    id: 'upi-basics',
-    icon: '💳',
-    title: 'UPI Basics',
-    description: 'Learn to send and receive money using UPI apps safely and confidently.',
-    color: 'rgba(222,49,99,0.08)',
-  },
-  {
-    id: 'digital-safety',
-    icon: '🔐',
-    title: 'Digital Safety',
-    description: 'Protect yourself from scams and fraud. Keep your accounts and data secure.',
-    color: 'rgba(246,166,178,0.15)',
-  },
-  {
-    id: 'online-selling',
-    icon: '🛒',
-    title: 'Online Selling',
-    description: 'Sell your products on WhatsApp, Instagram, and local marketplaces like Meesho.',
-    color: 'rgba(13,27,42,0.05)',
-  },
-  {
-    id: 'business-finance',
-    icon: '📊',
-    title: 'Business Finance',
-    description: 'Track income, manage expenses, and access government loan schemes for women.',
-    color: 'rgba(222,49,99,0.05)',
-  },
-]
+import { useLanguage } from '../hooks/useLanguage'
+import { uiTranslations } from '../data/uiTranslations'
 
 export default function ModulesPage() {
+  const { language } = useLanguage()
+  const t = uiTranslations[language] || uiTranslations.en
+
+  const MODULES = [
+    { id: 'upi-basics',       icon: '💳', title: t.mod_upi_title,     description: t.mod_upi_desc,     color: 'rgba(222,49,99,0.08)' },
+    { id: 'digital-safety',   icon: '🔐', title: t.mod_safety_title,  description: t.mod_safety_desc,  color: 'rgba(246,166,178,0.15)' },
+    { id: 'online-selling',   icon: '🛒', title: t.mod_selling_title, description: t.mod_selling_desc, color: 'rgba(13,27,42,0.05)' },
+    { id: 'business-finance', icon: '📊', title: t.mod_finance_title, description: t.mod_finance_desc, color: 'rgba(222,49,99,0.05)' },
+  ]
+
   return (
     <div
       className="min-h-screen pt-24 pb-20 px-6"
@@ -54,19 +35,19 @@ export default function ModulesPage() {
               fontFamily: "'Manrope', sans-serif",
             }}
           >
-            📚 Learning Modules
+            {t.learningModules}
           </div>
           <h1
             className="text-3xl md:text-4xl mb-3"
             style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, color: 'var(--color-navy)' }}
           >
-            What would you like to learn?
+            {t.whatToLearn}
           </h1>
           <p
             className="text-base max-w-lg"
             style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}
           >
-            Each module takes around 20–30 minutes and includes voice-guided lessons, quizzes, and practical tips.
+            {t.modulesDesc}
           </p>
         </div>
 
@@ -96,11 +77,8 @@ export default function ModulesPage() {
           <p
             className="text-sm"
             style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}
-          >
-            💡 <strong style={{ color: 'var(--color-text)' }}>Tip:</strong> Start with{' '}
-            <strong style={{ color: 'var(--color-primary)' }}>UPI Basics</strong> if you're new to digital payments.
-            It's the most popular module among our learners.
-          </p>
+            dangerouslySetInnerHTML={{ __html: t.moduleTip }}
+          />
         </div>
       </div>
     </div>

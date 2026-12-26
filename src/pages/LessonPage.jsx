@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { lessonTranslations } from '../data/lessonTranslations'
 import { uiTranslations } from '../data/uiTranslations'
+import { useLanguage } from '../hooks/useLanguage'
 
 const LESSONS = {
   'upi-basics': {
@@ -124,8 +125,8 @@ export default function LessonPage() {
   const navigate = useNavigate()
   const lesson = LESSONS[id] || LESSONS['upi-basics']
 
-  /* ---- Read persisted language (default: 'en') ---- */
-  const language = localStorage.getItem('tara-language') || 'en'
+  /* ---- Read language from global context ---- */
+  const { language } = useLanguage()
   const t = uiTranslations[language] || uiTranslations.en
 
   const [playing, setPlaying] = useState(false)
@@ -135,36 +136,22 @@ export default function LessonPage() {
   const [chatHistory, setChatHistory] = useState([
     { from: 'tara', text: `Hi! I'm Tara 🌸 Ask me anything about ${lesson.title}.` },
   ])
-  const [lessonText, setLessonText] = useState('')
-
   // --------------------------------------------------
-  // Local translation lookup — runs ONLY when `id` or
-  // `language` changes.  No network calls at all.
+  // Local translation lookup — recomputed only when the
+  // lesson or `language` changes.  No network calls at all.
   //
   // English  → preset text from LESSONS
   // hi / te  → predefined translation from lessonTranslations
   // missing  → falls back to English preset
   // --------------------------------------------------
-  useEffect(() => {
-    // Build the full English preset text from all sections
-    const presetText = lesson.sections
+  const lessonText = useMemo(() => {
+    const translated = language !== 'en' && lessonTranslations[id]?.[language]
+    if (translated) return translated
+
+    return lesson.sections
       .map(s => `${s.heading}\n${s.content}`)
       .join('\n\n')
-
-    if (language === 'en') {
-      setLessonText(presetText)
-      return
-    }
-
-    // Look up predefined translation
-    const translated = lessonTranslations[id]?.[language]
-
-    if (translated) {
-      setLessonText(translated)
-    } else {
-      setLessonText(presetText)
-    }
-  }, [id, language])
+  }, [id, language, lesson])
 
   // Cancel any playing speech when section changes or component unmounts
   useEffect(() => {
@@ -194,7 +181,7 @@ export default function LessonPage() {
 
   function handleNextLesson() {
     localStorage.setItem('current-module', id)
-    navigate(`/quiz?module=${id}`)
+    navigate('/quiz', { state: { topic: id } })
   }
 
   function handleSendChat(e) {

@@ -1,0 +1,2 @@
+/** Base URL of the TARA Express backend (see backend/). */
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001';

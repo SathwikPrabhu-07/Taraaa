@@ -4,6 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    port: 5174,
+  },
+  resolve: {
+    dedupe: ['react', 'react-dom', 'motion'],
+  },
   build: {
     outDir: 'dist',
   },

@@ -1,0 +1,634 @@
+/* ─── TARA WIDGET ─── */
+.tara-widget {
+  --hill-rotation: 0deg;
+  --hill-scale: 1;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+  z-index: 9999;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: white;
+  overflow: hidden;
+  will-change: left, top, transform;
+  backdrop-filter: blur(10px);
+  transition: width 0.3s ease, height 0.3s ease, box-shadow 0.3s ease,
+    background 0.3s ease, border-radius 0.3s ease;
+}
+
+.tara-widget:hover {
+  box-shadow: 0 15px 50px rgba(102, 126, 234, 0.6);
+}
+
+.tara-widget.expanded {
+  width: 320px;
+  min-height: auto;
+}
+
+/* ═══════════════════════════════════════════
+   HILL ANIMATION STATE — dramatic arc flight
+   ═══════════════════════════════════════════ */
+.tara-widget.tara-hill-animating {
+  pointer-events: none; /* Can't interact while flying */
+  overflow: visible !important;
+}
+
+/* The star icon rotates + scales during the hill arc */
+.tara-widget.tara-hill-animating .tara-avatar-icon {
+  transform: rotate(var(--hill-rotation)) scale(var(--hill-scale));
+  transition: none;
+}
+
+/* Intense golden glow around the star during flight */
+.tara-widget.tara-hill-animating .tara-avatar-icon svg {
+  filter: drop-shadow(0 0 14px rgba(255, 215, 0, 1))
+    drop-shadow(0 0 35px rgba(255, 165, 0, 0.7))
+    drop-shadow(0 0 60px rgba(255, 215, 0, 0.4))
+    drop-shadow(0 0 90px rgba(255, 200, 0, 0.2));
+  animation: starPulseGlow 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes starPulseGlow {
+  0% {
+    filter: drop-shadow(0 0 14px rgba(255, 215, 0, 1))
+      drop-shadow(0 0 35px rgba(255, 165, 0, 0.7))
+      drop-shadow(0 0 60px rgba(255, 215, 0, 0.4));
+  }
+  100% {
+    filter: drop-shadow(0 0 20px rgba(255, 215, 0, 1))
+      drop-shadow(0 0 45px rgba(255, 165, 0, 0.9))
+      drop-shadow(0 0 80px rgba(255, 215, 0, 0.5))
+      drop-shadow(0 0 120px rgba(255, 200, 0, 0.3));
+  }
+}
+
+/* ─── Sparkle particle trail (::before) ─── */
+.tara-widget.tara-hill-animating::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle, #ffd700 0%, rgba(255, 215, 0, 0) 70%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    /* Primary trail particles */
+    -12px   4px 10px rgba(255, 215, 0, 0.9),
+    -28px   8px  8px rgba(255, 165, 0, 0.7),
+    -48px   2px  6px rgba(255, 215, 0, 0.5),
+    -68px   6px  5px rgba(255, 200, 0, 0.4),
+    -88px  -2px  4px rgba(255, 215, 0, 0.3),
+    -108px  3px  3px rgba(255, 180, 0, 0.2),
+    /* Secondary scattered trail */
+    -18px -10px  8px rgba(255, 215, 0, 0.7),
+    -38px  -6px  6px rgba(255, 165, 0, 0.5),
+    -58px -12px  5px rgba(255, 200, 0, 0.4),
+    -78px  -8px  4px rgba(255, 215, 0, 0.3),
+    /* Upper scatter */
+    -22px -18px  6px rgba(255, 255, 200, 0.6),
+    -42px -14px  5px rgba(255, 230, 150, 0.4),
+    -62px -20px  4px rgba(255, 215, 0, 0.3);
+  animation: sparkleTrail 0.35s ease-in-out infinite alternate;
+  z-index: -1;
+}
+
+/* ─── Star character trail (::after) ─── */
+.tara-widget.tara-hill-animating::after {
+  content: '✦ ✧ ✦';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 14px;
+  letter-spacing: 8px;
+  color: rgba(255, 215, 0, 0.9);
+  transform: translate(-50%, -50%);
+  text-shadow:
+    -24px   0px 0 rgba(255, 215, 0, 0.7),
+    -48px  -6px 0 rgba(255, 200, 0, 0.5),
+    -72px   4px 0 rgba(255, 165, 0, 0.35),
+    -96px  -2px 0 rgba(255, 215, 0, 0.2);
+  animation: sparkleStars 0.25s ease-in-out infinite alternate;
+  z-index: -1;
+}
+
+@keyframes sparkleTrail {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0.4;
+    transform: translate(-65%, -50%) scale(0.6);
+  }
+}
+
+@keyframes sparkleStars {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0.3;
+    transform: translate(-75%, -50%) rotate(25deg) scale(0.8);
+  }
+}
+
+/* ─── Landing impact burst (when bounce begins) ─── */
+@keyframes landingBurst {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 20px rgba(255, 215, 0, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 0 40px rgba(255, 215, 0, 0);
+  }
+}
+
+/* Minimized: ONLY the icon floats — zero background, zero border */
+.tara-widget.minimized {
+  width: 90px;
+  height: 90px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0;
+  backdrop-filter: none;
+  overflow: visible;
+  animation: taraFloat 3s ease-in-out infinite;
+}
+
+/* Disable float-bob when hill is active */
+.tara-widget.minimized.tara-hill-animating {
+  animation: none;
+}
+
+@keyframes taraFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ─── HEADER ─── */
+.tara-widget-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  transition: background 0.3s ease, padding 0.3s ease;
+}
+
+.tara-widget-header:active {
+  cursor: grabbing;
+}
+
+.tara-widget.minimized .tara-widget-header {
+  border-bottom: none;
+  padding: 0;
+  justify-content: center;
+  height: 90px;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+/* ─── TARA ICON ─── */
+.tara-avatar-icon {
+  min-width: 60px;
+  width: 60px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.tara-avatar-icon:hover {
+  transform: scale(1.05) rotate(2deg);
+}
+
+.tara-widget.minimized .tara-avatar-icon {
+  min-width: 90px;
+  width: 90px;
+  height: 90px;
+  cursor: pointer !important;
+  border-radius: 0;
+  background: transparent;
+}
+
+.tara-widget.minimized .tara-avatar-icon:hover {
+  transform: scale(1.12);
+}
+
+.tara-widget.minimized .tara-icon-img {
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
+}
+
+.tara-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.15));
+}
+
+/* ─── CLICK SPIN ANIMATION (720° full dramatic spin) ─── */
+.tara-avatar-icon.tara-spin-click {
+  animation: taraSpinClick 1000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none; /* prevent double-click during spin */
+}
+
+/* Intense golden glow that pulses during spin */
+.tara-avatar-icon.tara-spin-click svg {
+  animation: spinGlowPulse 1000ms ease-in-out forwards;
+}
+
+@keyframes taraSpinClick {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  15% {
+    transform: rotate(120deg) scale(1.25);
+  }
+  35% {
+    transform: rotate(300deg) scale(1.35);
+  }
+  55% {
+    transform: rotate(500deg) scale(1.2);
+  }
+  75% {
+    transform: rotate(660deg) scale(1.1);
+  }
+  90% {
+    transform: rotate(710deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(720deg) scale(1);
+  }
+}
+
+@keyframes spinGlowPulse {
+  0% {
+    filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.4));
+  }
+  20% {
+    filter: drop-shadow(0 0 18px rgba(255, 215, 0, 1))
+      drop-shadow(0 0 40px rgba(255, 165, 0, 0.8))
+      drop-shadow(0 0 60px rgba(255, 215, 0, 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 25px rgba(255, 215, 0, 1))
+      drop-shadow(0 0 55px rgba(255, 165, 0, 0.9))
+      drop-shadow(0 0 90px rgba(255, 200, 0, 0.6))
+      drop-shadow(0 0 120px rgba(255, 255, 200, 0.3));
+  }
+  80% {
+    filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.8))
+      drop-shadow(0 0 30px rgba(255, 165, 0, 0.5));
+  }
+  100% {
+    filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.3));
+  }
+}
+
+/* ─── CLICK BURST RING — expanding golden ring on click ─── */
+.tara-widget.tara-click-burst::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 45px !important;
+  left: 45px !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-radius: 50% !important;
+  border: 3px solid rgba(255, 215, 0, 0.9) !important;
+  box-shadow:
+    0 0 15px rgba(255, 215, 0, 0.6),
+    0 0 30px rgba(255, 165, 0, 0.3),
+    inset 0 0 10px rgba(255, 215, 0, 0.3) !important;
+  animation: clickRingExpand 800ms ease-out forwards !important;
+  z-index: 10 !important;
+  background: transparent !important;
+  transform: none !important;
+}
+
+.tara-widget.tara-click-burst::after {
+  content: '✦✧✦✧✦✧' !important;
+  position: absolute !important;
+  top: 45px !important;
+  left: 45px !important;
+  font-size: 10px !important;
+  letter-spacing: 4px !important;
+  color: rgba(255, 215, 0, 0) !important;
+  animation: clickSparkleRing 1000ms ease-out forwards !important;
+  z-index: 10 !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+
+@keyframes clickRingExpand {
+  0% {
+    width: 0;
+    height: 0;
+    top: 45px;
+    left: 45px;
+    opacity: 1;
+    border-width: 3px;
+  }
+  60% {
+    width: 120px;
+    height: 120px;
+    top: -15px;
+    left: -15px;
+    opacity: 0.6;
+    border-width: 2px;
+  }
+  100% {
+    width: 180px;
+    height: 180px;
+    top: -45px;
+    left: -45px;
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+@keyframes clickSparkleRing {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.3);
+    color: rgba(255, 215, 0, 0);
+  }
+  20% {
+    opacity: 1;
+    color: rgba(255, 215, 0, 1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.2);
+    color: rgba(255, 200, 0, 0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(360deg) scale(2);
+    color: rgba(255, 215, 0, 0);
+  }
+}
+
+/* ─── HEADER CONTENT ─── */
+.tara-widget-header-content {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tara-widget.minimized .tara-widget-header-content {
+  display: none;
+}
+
+.tara-widget-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tara-name {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.tara-status {
+  font-size: 11px;
+  opacity: 0.85;
+  font-style: italic;
+}
+
+/* ─── CONTROLS ─── */
+.tara-widget-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.tara-btn-minimize {
+  background: transparent;
+  border: 1px solid rgba(102, 126, 234, 0.5);
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  font-weight: bold;
+}
+
+.tara-btn-minimize:hover {
+  background: rgba(102, 126, 234, 0.1);
+  border-color: rgba(102, 126, 234, 0.8);
+  transform: scale(1.05);
+}
+
+.tara-btn-minimize.active {
+  background: rgba(102, 126, 234, 0.1);
+  border-color: rgba(102, 126, 234, 0.8);
+}
+
+/* ─── CONTENT ─── */
+.tara-widget-content {
+  padding: 16px;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tara-greeting-text {
+  margin-bottom: 14px;
+  padding: 12px;
+  background: transparent;
+  border-left: none;
+  border-radius: 6px;
+}
+
+.tara-greeting-text p {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.tara-greeting-text p:first-child {
+  margin-top: 0;
+}
+
+.tara-greeting-text p:last-child {
+  margin-bottom: 0;
+}
+
+/* ─── BUTTONS ─── */
+.tara-widget-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tara-btn-primary,
+.tara-btn-voice,
+.tara-btn-chat {
+  width: 100%;
+  padding: 11px;
+  border: 1.5px solid rgba(102, 126, 234, 0.5);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  background: transparent;
+  color: white;
+}
+
+.tara-btn-primary {
+  border-color: rgba(102, 126, 234, 0.6);
+  color: #667eea;
+}
+
+.tara-btn-primary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(102, 126, 234, 0.8);
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.tara-btn-primary:active {
+  transform: translateY(0);
+}
+
+.tara-btn-voice {
+  border-color: rgba(255, 215, 0, 0.5);
+  color: #ffd700;
+}
+
+.tara-btn-voice:hover {
+  background: rgba(255, 215, 0, 0.1);
+  border-color: rgba(255, 215, 0, 0.7);
+  transform: translateY(-2px);
+}
+
+.tara-btn-voice.active {
+  background: rgba(255, 215, 0, 0.15);
+  border-color: #ffd700;
+  animation: pulse 1s infinite;
+}
+
+.tara-btn-chat {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: white;
+}
+
+.tara-btn-chat:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.6);
+  transform: translateY(-2px);
+}
+
+/* ─── QUICK TOPICS ─── */
+.tara-quick-topics {
+  padding-top: 12px;
+  border-top: none;
+}
+
+.tara-quick-topics small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.75;
+  margin-bottom: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tara-topics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tara-topics span {
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid rgba(102, 126, 234, 0.4);
+  border-radius: 6px;
+  font-size: 11px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: white;
+}
+
+.tara-topics span:hover {
+  background: rgba(102, 126, 234, 0.1);
+  border-color: rgba(102, 126, 234, 0.6);
+  transform: scale(1.05);
+}
+
+/* ─── MINIMIZED HINT ─── */
+.tara-minimized-hint {
+  display: none;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 480px) {
+  .tara-widget.expanded {
+    width: 280px;
+  }
+
+  .tara-widget-buttons {
+    gap: 6px;
+  }
+
+  .tara-btn-primary,
+  .tara-btn-voice,
+  .tara-btn-chat {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .tara-widget {
+    width: 240px;
+  }
+
+  .tara-greeting {
+    font-size: 12px;
+  }
+}

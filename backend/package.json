@@ -1,0 +1,24 @@
+{
+  "name": "tara-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express API for TARA — AI chat assistant, quiz generation and business plans (Groq).",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.6",
+    "express": "^4.21.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

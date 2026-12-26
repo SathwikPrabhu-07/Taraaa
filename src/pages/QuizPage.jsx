@@ -1,23 +1,86 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { uiTranslations, quizQuestions } from '../data/uiTranslations'
+import { useLanguage } from '../hooks/useLanguage'
+import { BACKEND_URL } from '../config/api'
+import { sendModuleCompletionEmail } from '../services/n8nService'
+
+// Topic ID → display name mapping
+const TOPIC_NAMES = {
+  'upi-basics': 'UPI Basics',
+  'digital-safety': 'Digital Safety',
+  'online-selling': 'Online Selling',
+  'business-finance': 'Business Finance',
+}
 
 export default function QuizPage() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   /* ---- Language & translations ---- */
-  const language = localStorage.getItem('tara-language') || 'en'
+  const { language } = useLanguage()
   const t = uiTranslations[language] || uiTranslations.en
-  const QUESTIONS = quizQuestions[language] || quizQuestions.en
+  const STATIC_QUESTIONS = quizQuestions[language] || quizQuestions.en
 
+  /* ---- Get topic from route state or URL params ---- */
+  const topicFromState = location.state?.topic
+  const topicFromQuery = new URLSearchParams(location.search).get('module')
+  const topicId = topicFromState || topicFromQuery || localStorage.getItem('current-module') || 'upi-basics'
+  const topicName = TOPIC_NAMES[topicId] || topicId
+
+  /* ---- Quiz state ---- */
+  const [questions, setQuestions] = useState(null) // null = loading
+  const [loading, setLoading] = useState(true)
+  const [aiSource, setAiSource] = useState(false)
   const [current, setCurrent] = useState(0)
   const [selected, setSelected] = useState(null)
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(0)
   const [finished, setFinished] = useState(false)
 
-  const q = QUESTIONS[current]
+  /* ---- Fetch AI-generated quiz on mount ---- */
 
+  useEffect(() => {
+    let cancelled = false
+
+    async function fetchQuiz() {
+      setLoading(true)
+      try {
+        const controller = new AbortController()
+        const timeoutId  = setTimeout(() => controller.abort(), 15000) // 15 s timeout
+
+        const resp = await fetch(`${BACKEND_URL}/api/quiz/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic: topicName, language }),
+          signal: controller.signal,
+        })
+        clearTimeout(timeoutId)
+
+        const data = await resp.json()
+
+        if (!cancelled && data.questions && data.questions.length > 0) {
+          setQuestions(data.questions)
+          setAiSource(true)
+        } else {
+          throw new Error('No AI questions returned')
+        }
+      } catch (err) {
+        console.warn('AI quiz failed, using static fallback:', err.message)
+        if (!cancelled) {
+          setQuestions(STATIC_QUESTIONS)
+          setAiSource(false)
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    fetchQuiz()
+    return () => { cancelled = true }
+  }, [topicName, language, STATIC_QUESTIONS])
+
+  /* ---- Handlers ---- */
   function handleSelect(i) {
     if (submitted) return
     setSelected(i)
@@ -26,41 +89,94 @@ export default function QuizPage() {
   function handleSubmit() {
     if (selected === null) return
     setSubmitted(true)
-    if (selected === q.correct) {
+    if (selected === questions[current].correct) {
       setScore(s => s + 1)
     }
   }
 
   function handleNext() {
-    if (current + 1 < QUESTIONS.length) {
+    if (current + 1 < questions.length) {
       setCurrent(c => c + 1)
       setSelected(null)
       setSubmitted(false)
     } else {
-      // Save progress to localStorage when quiz is completed
-      const moduleId =
-        new URLSearchParams(window.location.search).get('module') ||
-        localStorage.getItem('current-module')
+      // Save progress to localStorage
+      const progress = JSON.parse(localStorage.getItem('tara-progress')) || {
+        completedModules: [],
+        scores: {},
+      }
 
-      if (moduleId) {
-        const progress =
-          JSON.parse(localStorage.getItem('tara-progress')) || {
-            completedModules: [],
-          }
+      if (!progress.completedModules.includes(topicId)) {
+        progress.completedModules.push(topicId)
+      }
 
-        if (!progress.completedModules.includes(moduleId)) {
-          progress.completedModules.push(moduleId)
+      // Save individual quiz score
+      if (!progress.scores) progress.scores = {}
+      progress.scores[topicId] = {
+        score: score + (selected === questions[current].correct ? 1 : 0),
+        total: questions.length,
+        pct: Math.round(((score + (selected === questions[current].correct ? 1 : 0)) / questions.length) * 100),
+        completedAt: new Date().toISOString(),
+      }
+
+      localStorage.setItem('tara-progress', JSON.stringify(progress))
+
+      // Send module completion email (once per module)
+      const moduleKey = `module_${topicName}_done`
+      if (!localStorage.getItem(moduleKey)) {
+        const user = JSON.parse(localStorage.getItem('tara_user') || '{}')
+        if (user.email) {
+          sendModuleCompletionEmail({
+            name: user.name || 'User',
+            email: user.email,
+            module: topicName,
+          }).then(sent => {
+            if (sent) localStorage.setItem(moduleKey, 'true')
+          })
         }
-
-        localStorage.setItem('tara-progress', JSON.stringify(progress))
       }
 
       setFinished(true)
     }
   }
 
+  /* ---- Loading state ---- */
+  if (loading || !questions) {
+    return (
+      <div
+        className="min-h-screen pt-24 pb-20 px-6 flex items-center justify-center"
+        style={{ background: 'var(--color-bg)' }}
+      >
+        <div className="text-center">
+          <div
+            className="w-16 h-16 mx-auto mb-6 rounded-full flex items-center justify-center"
+            style={{
+              background: 'rgba(222,49,99,0.1)',
+              animation: 'pulse 1.5s ease-in-out infinite',
+            }}
+          >
+            <span className="text-3xl">🧠</span>
+          </div>
+          <h2
+            className="text-xl mb-2"
+            style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, color: 'var(--color-navy)' }}
+          >
+            Generating Quiz...
+          </h2>
+          <p className="text-sm" style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}>
+            AI is creating questions about <strong>{topicName}</strong>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const q = questions[current]
+
+  /* ---- Results screen ---- */
   if (finished) {
-    const pct = Math.round((score / QUESTIONS.length) * 100)
+    const finalScore = score
+    const pct = Math.round((finalScore / questions.length) * 100)
     const passed = pct >= 66
 
     return (
@@ -83,11 +199,24 @@ export default function QuizPage() {
         >
           <div className="text-6xl mb-5">{passed ? '🎉' : '📚'}</div>
           <h2
-            className="text-2xl mb-3"
+            className="text-2xl mb-2"
             style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, color: 'var(--color-navy)' }}
           >
             {passed ? t.lessonComplete : t.keepLearning}
           </h2>
+
+          {/* Topic badge */}
+          <div
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-4"
+            style={{
+              background: 'rgba(222,49,99,0.08)',
+              color: 'var(--color-primary)',
+              fontFamily: "'Manrope', sans-serif",
+            }}
+          >
+            {aiSource ? '🧠 AI-Generated' : '📝 Standard'} · {topicName}
+          </div>
+
           <p
             className="text-sm mb-8"
             style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}
@@ -112,7 +241,7 @@ export default function QuizPage() {
                     className="text-2xl font-bold"
                     style={{ fontFamily: "'Fraunces', serif", color: 'var(--color-primary)' }}
                   >
-                    {score}/{QUESTIONS.length}
+                    {finalScore}/{questions.length}
                   </div>
                   <div className="text-xs" style={{ color: 'var(--color-muted)' }}>{t.scoreLbl}</div>
                 </div>
@@ -149,6 +278,7 @@ export default function QuizPage() {
     )
   }
 
+  /* ---- Quiz UI ---- */
   return (
     <div
       className="min-h-screen pt-24 pb-20 px-6"
@@ -161,11 +291,25 @@ export default function QuizPage() {
     >
       <div className="max-w-2xl mx-auto">
 
+        {/* Topic & source badge */}
+        <div className="anim-1 flex items-center gap-2 mb-4">
+          <span
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+            style={{
+              background: aiSource ? 'rgba(34,197,94,0.1)' : 'rgba(222,49,99,0.08)',
+              color: aiSource ? '#166534' : 'var(--color-primary)',
+              fontFamily: "'Manrope', sans-serif",
+            }}
+          >
+            {aiSource ? '🧠 AI Quiz' : '📝 Quiz'} · {topicName}
+          </span>
+        </div>
+
         {/* Progress bar */}
         <div className="anim-1 mb-10">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold" style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}>
-              {t.questionOf.replace('{current}', current + 1).replace('{total}', QUESTIONS.length)}
+              {t.questionOf.replace('{current}', current + 1).replace('{total}', questions.length)}
             </span>
             <span className="text-xs font-semibold" style={{ color: 'var(--color-primary)', fontFamily: "'Manrope', sans-serif" }}>
               {t.scoreLbl}: {score}
@@ -176,7 +320,7 @@ export default function QuizPage() {
               className="h-full rounded-full transition-all duration-500"
               style={{
                 background: 'var(--color-primary)',
-                width: `${((current) / QUESTIONS.length) * 100}%`,
+                width: `${((current) / questions.length) * 100}%`,
               }}
             />
           </div>
@@ -255,7 +399,7 @@ export default function QuizPage() {
         </div>
 
         {/* Explanation */}
-        {submitted && (
+        {submitted && q.explanation && (
           <div
             className="rounded-2xl p-5 mb-8"
             style={{
@@ -307,7 +451,7 @@ export default function QuizPage() {
               boxShadow: '0 6px 24px rgba(222,49,99,0.35)',
             }}
           >
-            {current + 1 < QUESTIONS.length ? t.nextQuestion : t.seeResults}
+            {current + 1 < questions.length ? t.nextQuestion : t.seeResults}
           </button>
         )}
       </div>

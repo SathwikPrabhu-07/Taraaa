@@ -61,6 +61,20 @@ export default function ModuleCard({ icon, title, description, color, delay = 0,
         Start Lesson →
       </button>
 
+      {/* Take Quiz button */}
+      <button
+        onClick={() => navigate('/quiz', { state: { topic: lessonId || 'upi-basics' } })}
+        className="w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 hover:scale-105 mt-2"
+        style={{
+          backgroundColor: 'transparent',
+          fontFamily: "'Manrope', sans-serif",
+          border: '1.5px solid var(--color-primary)',
+          color: 'var(--color-primary)',
+        }}
+      >
+        🧠 Take Quiz
+      </button>
+
       {/* Decorative corner */}
       <div
         className="absolute top-0 right-0 w-16 h-16 rounded-tr-2xl rounded-bl-full opacity-20 transition-opacity duration-300 group-hover:opacity-40"

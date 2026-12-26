@@ -1,36 +1,44 @@
 {
-  "name": "tara-app",
+  "name": "tara",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "TARA — voice-guided micro-learning platform teaching digital & financial skills to rural women entrepreneurs.",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:start": "npm --prefix backend start"
   },
   "dependencies": {
+    "firebase": "^12.11.0",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "leaflet": "^1.9.4",
+    "motion": "^12.38.0",
     "ogl": "^1.0.11",
-    "postprocessing": "^6.38.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.13.1",
     "three": "^0.183.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
-    "@tailwindcss/vite": "^4.2.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^5.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
-    "tailwindcss": "^4.2.1",
-    "vite": "^7.0.0"
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.0.0"
   }
 }

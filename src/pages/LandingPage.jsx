@@ -1,12 +1,27 @@
 import { useNavigate } from 'react-router-dom'
+import { useLanguage } from '../hooks/useLanguage'
+import { uiTranslations } from '../data/uiTranslations'
 import Threads from '../components/Threads'
-
-function AbstractShape({ className, style }) {
-  return <div className={className} style={style} />
-}
+import DecryptedText from '../components/DecryptedText'
+import '../components/DecryptedText.css'
 
 export default function LandingPage() {
   const navigate = useNavigate()
+  const { language } = useLanguage()
+  const t = uiTranslations[language] || uiTranslations.en
+
+  // Always go through login — LoginPage handles existing sessions
+  function handleStartLearning() {
+    navigate('/login')
+  }
+
+  const features = [
+    { icon: '🎙', title: t.feat1Title, desc: t.feat1Desc },
+    { icon: '⚡', title: t.feat2Title, desc: t.feat2Desc },
+    { icon: '📶', title: t.feat3Title, desc: t.feat3Desc },
+  ]
+
+  const trustItems = [t.trust1, t.trust2, t.trust3]
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
@@ -25,7 +40,6 @@ export default function LandingPage() {
       >
         {/* Floating shapes */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {/* Large circle top-right */}
           <div
             className="float-shape absolute"
             style={{
@@ -35,7 +49,6 @@ export default function LandingPage() {
               top: '-80px', right: '-80px',
             }}
           />
-          {/* Small filled circle */}
           <div
             className="float-shape-r absolute"
             style={{
@@ -45,7 +58,6 @@ export default function LandingPage() {
               top: '22%', right: '15%',
             }}
           />
-          {/* Diamond / rotated square */}
           <div
             className="float-slow absolute"
             style={{
@@ -56,7 +68,6 @@ export default function LandingPage() {
               bottom: '20%', left: '8%',
             }}
           />
-          {/* Dotted grid pattern */}
           <svg
             className="absolute opacity-[0.07]"
             style={{ top: '10%', left: '2%', width: 240, height: 240 }}
@@ -74,30 +85,14 @@ export default function LandingPage() {
               ))
             )}
           </svg>
-          {/* Textile-inspired arc */}
           <svg
             className="float-shape absolute"
             style={{ bottom: '5%', right: '5%', width: 280, height: 280, opacity: 0.08 }}
             viewBox="0 0 200 200"
           >
-            <path
-              d="M100 20 Q180 100 100 180 Q20 100 100 20Z"
-              fill="none"
-              stroke="#DE3163"
-              strokeWidth="2"
-            />
-            <path
-              d="M100 40 Q160 100 100 160 Q40 100 100 40Z"
-              fill="none"
-              stroke="#DE3163"
-              strokeWidth="2"
-            />
-            <path
-              d="M100 60 Q140 100 100 140 Q60 100 100 60Z"
-              fill="none"
-              stroke="#DE3163"
-              strokeWidth="2"
-            />
+            <path d="M100 20 Q180 100 100 180 Q20 100 100 20Z" fill="none" stroke="#DE3163" strokeWidth="2" />
+            <path d="M100 40 Q160 100 100 160 Q40 100 100 40Z" fill="none" stroke="#DE3163" strokeWidth="2" />
+            <path d="M100 60 Q140 100 100 140 Q60 100 100 60Z" fill="none" stroke="#DE3163" strokeWidth="2" />
           </svg>
         </div>
 
@@ -117,7 +112,7 @@ export default function LandingPage() {
                 className="w-2 h-2 rounded-full pulse-ring"
                 style={{ background: 'var(--color-primary)', display: 'inline-block' }}
               />
-              Voice-guided · Available in Telugu, Hindi & English
+              {t.heroTag}
             </div>
 
             <h1
@@ -128,24 +123,53 @@ export default function LandingPage() {
                 color: 'var(--color-navy)',
               }}
             >
-              Digital skills for{' '}
+              <DecryptedText
+                text={t.heroTitle1}
+                animateOn="view"
+                speed={40}
+                maxIterations={15}
+                sequential
+                revealDirection="start"
+                className="decrypted-char"
+                encryptedClassName="encrypted-char"
+                parentClassName="hero-decrypt-wrapper"
+              />
               <span style={{ color: 'var(--color-primary)', fontStyle: 'italic' }}>
-                every woman
-              </span>{' '}
-              entrepreneur
+                <DecryptedText
+                  text={t.heroTitle2}
+                  animateOn="view"
+                  speed={45}
+                  maxIterations={15}
+                  sequential
+                  revealDirection="center"
+                  className="decrypted-char"
+                  encryptedClassName="encrypted-char"
+                  parentClassName="hero-decrypt-wrapper"
+                />
+              </span>
+              <DecryptedText
+                text={t.heroTitle3}
+                animateOn="view"
+                speed={40}
+                maxIterations={15}
+                sequential
+                revealDirection="end"
+                className="decrypted-char"
+                encryptedClassName="encrypted-char"
+                parentClassName="hero-decrypt-wrapper"
+              />
             </h1>
 
             <p
               className="anim-3 text-lg leading-relaxed mb-10 max-w-md"
               style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}
             >
-              Learn UPI, digital safety, and online business skills through simple
-              voice-guided lessons — designed for low-bandwidth and first-time learners.
+              {t.heroDesc}
             </p>
 
             <div className="anim-4 flex flex-wrap gap-4">
               <button
-                onClick={() => navigate('/language')}
+                onClick={handleStartLearning}
                 className="px-8 py-3.5 rounded-xl text-white font-semibold text-base transition-all duration-200 hover:scale-105"
                 style={{
                   backgroundColor: 'var(--color-primary)',
@@ -159,7 +183,7 @@ export default function LandingPage() {
                   e.currentTarget.style.boxShadow = '0 6px 24px rgba(222,49,99,0.4)'
                 }}
               >
-                Start Learning →
+                {t.startLearning}
               </button>
               <button
                 onClick={() => navigate('/modules')}
@@ -171,13 +195,13 @@ export default function LandingPage() {
                   background: 'white',
                 }}
               >
-                Explore Modules
+                {t.exploreModulesBtn}
               </button>
             </div>
 
             {/* Trust bar */}
             <div className="anim-5 flex items-center gap-6 mt-10">
-              {['5,000+ learners', 'Free forever', 'Works offline'].map((item) => (
+              {trustItems.map((item) => (
                 <div key={item} className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--color-muted)' }}>
                   <span style={{ color: 'var(--color-primary)' }}>✦</span>
                   <span style={{ fontFamily: "'Manrope', sans-serif" }}>{item}</span>
@@ -189,7 +213,6 @@ export default function LandingPage() {
           {/* Hero visual */}
           <div className="anim-3 hidden md:flex justify-center">
             <div className="relative">
-              {/* Phone mockup */}
               <div
                 className="relative w-64 h-[480px] rounded-[2.5rem] overflow-hidden"
                 style={{
@@ -197,7 +220,6 @@ export default function LandingPage() {
                   boxShadow: '0 40px 80px rgba(13,27,42,0.3), 0 0 0 8px rgba(13,27,42,0.1)',
                 }}
               >
-                {/* Screen content */}
                 <div className="absolute inset-2 rounded-[2rem] overflow-hidden" style={{ background: 'var(--color-bg)' }}>
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-5">
@@ -231,7 +253,6 @@ export default function LandingPage() {
                         </span>
                       </div>
                     ))}
-                    {/* Voice button */}
                     <div
                       className="mt-4 w-full py-2.5 rounded-xl text-white text-xs font-semibold text-center"
                       style={{ background: 'var(--color-primary)' }}
@@ -241,7 +262,6 @@ export default function LandingPage() {
                   </div>
                 </div>
               </div>
-              {/* Floating badge */}
               <div
                 className="float-shape-r absolute -right-6 top-12 px-3 py-2 rounded-xl text-xs font-semibold"
                 style={{
@@ -271,7 +291,6 @@ export default function LandingPage() {
 
       {/* ─── FEATURES ─── */}
       <section className="py-24 px-6 relative overflow-hidden" style={{ background: 'white' }}>
-        {/* Threads WebGL background */}
         <div
           style={{
             position: 'absolute',
@@ -297,31 +316,15 @@ export default function LandingPage() {
               className="text-3xl md:text-4xl mb-4"
               style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, color: 'var(--color-navy)' }}
             >
-              Learning that fits your life
+              {t.featSectionTitle}
             </h2>
             <p className="text-base max-w-md mx-auto" style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}>
-              Built for women in rural India — practical, accessible, and always in your language.
+              {t.featSectionDesc}
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                icon: '🎙',
-                title: 'Voice-Guided Learning',
-                desc: 'Every lesson is narrated in your language. No reading required — just listen and learn.',
-              },
-              {
-                icon: '⚡',
-                title: 'Short Micro Lessons',
-                desc: '5-minute lessons that fit between your daily work. Learn at your own pace, anytime.',
-              },
-              {
-                icon: '📶',
-                title: 'Works with Low Internet',
-                desc: 'Designed for 2G and 3G networks. Download lessons and learn even without connectivity.',
-              },
-            ].map(({ icon, title, desc }, i) => (
+            {features.map(({ icon, title, desc }, i) => (
               <div
                 key={title}
                 className="rounded-2xl p-8 transition-all duration-300"
@@ -375,16 +378,16 @@ export default function LandingPage() {
             className="text-3xl md:text-4xl mb-5"
             style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, color: 'var(--color-navy)' }}
           >
-            Start your learning journey today
+            {t.ctaTitle}
           </h2>
           <p
             className="text-base mb-10"
             style={{ color: 'var(--color-muted)', fontFamily: "'Manrope', sans-serif" }}
           >
-            Join thousands of women entrepreneurs building their digital confidence with TARA.
+            {t.ctaDesc}
           </p>
           <button
-            onClick={() => navigate('/language')}
+            onClick={() => navigate('/login')}
             className="px-10 py-4 rounded-xl text-white font-semibold text-base transition-all duration-200 hover:scale-105"
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -398,7 +401,7 @@ export default function LandingPage() {
               e.currentTarget.style.boxShadow = '0 8px 30px rgba(222,49,99,0.4)'
             }}
           >
-            Get Started — It's Free
+            {t.ctaBtn}
           </button>
         </div>
       </section>
@@ -420,7 +423,7 @@ export default function LandingPage() {
             >TARA</span>
           </div>
           <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: "'Manrope', sans-serif" }}>
-            Empowering rural women entrepreneurs through digital education.
+            {t.footerDesc}
           </p>
         </div>
       </footer>

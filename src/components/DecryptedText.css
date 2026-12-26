@@ -1,0 +1,19 @@
+/* ─── DecryptedText Animation Styles ─── */
+
+/* Revealed characters */
+.decrypted-char {
+  transition: color 0.3s ease, opacity 0.3s ease;
+}
+
+/* Encrypted / scrambled characters */
+.encrypted-char {
+  color: var(--color-primary, #DE3163);
+  opacity: 0.6;
+  font-style: normal;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+/* Hero-specific styling */
+.hero-decrypt-wrapper {
+  cursor: default;
+}

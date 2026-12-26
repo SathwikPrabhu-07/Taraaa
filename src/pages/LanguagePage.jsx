@@ -105,7 +105,7 @@ export default function LanguagePage() {
 
         {/* Language cards */}
         <div className="flex flex-col gap-4 mb-8">
-          {LANGUAGES.map(({ code, label, sub, flag, greeting }, i) => {
+          {LANGUAGES.map(({ code, label, sub, flag }, i) => {
             const isSelected = selected === code
             return (
               <button
