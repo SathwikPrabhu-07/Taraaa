@@ -1,0 +1,54 @@
+{
+  "id": "taraModuleEmail001",
+  "name": "TARA – Module completion email",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "7a2d3b20-0001-4b00-9b00-000000000001",
+      "name": "Module complete webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "7a2d3b20-2222-4b00-9b00-00000000bbbb",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "module-complete",
+        "responseMode": "responseNode",
+        "options": { "allowedOrigins": "*" }
+      }
+    },
+    {
+      "id": "7a2d3b20-0002-4b00-9b00-000000000002",
+      "name": "Send congratulations email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [260, 0],
+      "credentials": { "smtp": { "id": "taraSmtpCredential", "name": "TARA SMTP" } },
+      "parameters": {
+        "fromEmail": "__FROM_EMAIL__",
+        "toEmail": "={{ $json.body.email }}",
+        "subject": "=🎉 You completed {{ $json.body.module }}!",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1f2937\"><div style=\"background:#DE3163;color:#fff;padding:24px;border-radius:12px 12px 0 0\"><h1 style=\"margin:0;font-size:24px\">Congratulations, {{ $json.body.name || 'friend' }}! 🎉</h1></div><div style=\"padding:24px;border:1px solid #f3d1dc;border-top:0;border-radius:0 0 12px 12px\"><p>You have successfully completed the <b>{{ $json.body.module }}</b> module on TARA. 🏅</p><p>Every lesson you finish makes you more confident with digital tools and money. Keep going — your next module is waiting!</p><p style=\"margin-top:24px\">Proud of you! 💪<br/>— Team TARA</p></div></div>",
+        "options": { "appendAttribution": false }
+      }
+    },
+    {
+      "id": "7a2d3b20-0003-4b00-9b00-000000000003",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [520, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": true }",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Module complete webhook": { "main": [[{ "node": "Send congratulations email", "type": "main", "index": 0 }]] },
+    "Send congratulations email": { "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]] }
+  }
+}

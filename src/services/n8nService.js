@@ -1,7 +1,7 @@
 /**
  * n8n webhook client — triggers the email automations.
  *
- * Workflows (see docs/n8n.md):
+ * Workflows live in automation/workflows (see automation/README.md):
  *   - Signup          → welcome email
  *   - Module complete → congratulations email
  *

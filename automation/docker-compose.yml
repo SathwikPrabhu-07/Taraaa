@@ -1,0 +1,38 @@
+# Local n8n for TARA's email automations.
+#   docker compose up -d      → n8n editor at http://localhost:5678
+#   npm run setup              → import + activate the workflows (see README)
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.20
+    container_name: tara-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${N8N_WEBHOOK_URL:-http://localhost:5678/}
+      - N8N_SECURE_COOKIE=false
+      - N8N_DIAGNOSTICS_ENABLED=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  # Optional test inbox: catches every email instead of delivering it.
+  #   docker compose --profile test-mail up -d   → inbox at http://localhost:8025
+  #   then use SMTP_HOST=tara-mailpit, SMTP_PORT=1025, SMTP_SECURE=false in .env
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: tara-mailpit
+    profiles: ["test-mail"]
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+    environment:
+      - MP_SMTP_AUTH_ACCEPT_ANY=1
+      - MP_SMTP_AUTH_ALLOW_INSECURE=1
+
+volumes:
+  n8n_data:

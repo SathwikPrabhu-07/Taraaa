@@ -37,8 +37,10 @@ TARA pairs short lessons and quizzes with an AI assistant that speaks the learne
 │   │   ├── data/             Offline fallback content
 │   │   └── utils/            Navigation guardrail
 │   └── scripts/smoke-test.js End-to-end API check
-├── docs/
-│   └── n8n.md                Email automation setup
+├── automation/               n8n email automations
+│   ├── workflows/            Workflow definitions (welcome, module complete)
+│   ├── docker-compose.yml    Local n8n
+│   └── setup.mjs             Imports + activates the workflows
 ├── public/
 │   ├── intro/                Intro frame sequences & videos
 │   └── audio/                Intro music & sound effects
@@ -76,6 +78,17 @@ npm run dev               # http://localhost:5174
 ```
 
 You can also start the backend from the root with `npm run backend:dev`.
+
+### 3. Email automations (optional)
+
+Requires Docker. See [automation/README.md](automation/README.md) for details.
+
+```bash
+cd automation
+cp .env.example .env      # add SMTP account (e.g. Gmail App Password)
+docker compose up -d      # n8n at http://localhost:5678
+node setup.mjs            # import + activate the workflows
+```
 
 ## Configuration
 
@@ -122,4 +135,4 @@ Every AI endpoint degrades gracefully: if Groq is unreachable or rate-limited, t
 
 ## Email automations (n8n)
 
-Signing up sends a welcome email, and finishing a module's quiz sends a congratulations email. Both go through n8n webhooks. See [docs/n8n.md](docs/n8n.md) for the payloads and setup.
+Signing up sends a welcome email, and finishing a module's quiz sends a congratulations email. Both go through n8n webhooks. The workflows are versioned in [automation/](automation/README.md), along with a Docker setup that runs them locally.
