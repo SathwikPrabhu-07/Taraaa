@@ -1,6 +1,6 @@
 # n8n with TARA's email workflows baked in — used for hosted deployments
 # (Render). Configure it entirely through environment variables; see README.md.
-FROM docker.n8n.io/n8nio/n8n:2.50.20
+FROM n8nio/n8n:2.50.20
 
 COPY --chown=node:node lib /opt/tara/lib
 COPY --chown=node:node workflows /opt/tara/workflows
