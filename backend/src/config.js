@@ -17,12 +17,20 @@ export const config = {
     url: 'https://api.groq.com/openai/v1/chat/completions',
   },
 
-  // Any localhost port is allowed for development; add deployed origins via CORS_ORIGINS.
+  // Any localhost port is allowed for development; add deployed origins via
+  // CORS_ORIGINS (comma-separated, `*` wildcards allowed, e.g. https://tara-*.vercel.app).
   corsOrigins: [
     /^https?:\/\/localhost(:\d+)?$/,
-    ...(env('CORS_ORIGINS', '') || '').split(',').map(o => o.trim()).filter(Boolean),
+    ...(env('CORS_ORIGINS', '') || '').split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean).map(toOriginMatcher),
   ],
 };
+
+/** Exact origins stay strings; patterns with `*` become anchored regexes. */
+function toOriginMatcher(origin) {
+  if (!origin.includes('*')) return origin;
+  const pattern = origin.split('*').map(part => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('[^.]*');
+  return new RegExp(`^${pattern}$`);
+}
 
 /** Language code → name, used in quiz and business-plan prompts. */
 export const LANGUAGE_NAMES = {

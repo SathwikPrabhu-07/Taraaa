@@ -1,0 +1,41 @@
+# Render Blueprint — deploys TARA's backend API and the n8n email automations.
+# Render dashboard → New → Blueprint → pick this repo. See README.md → "Deploy".
+services:
+  # Express API: AI chat, quizzes, business plans
+  - type: web
+    name: tara-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: GROQ_API_KEY
+        sync: false            # https://console.groq.com/keys
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: CORS_ORIGINS
+        sync: false            # your Vercel URL, e.g. https://tara.vercel.app,https://tara-*.vercel.app
+
+  # n8n with the welcome + module-complete email workflows baked in
+  - type: web
+    name: tara-n8n
+    runtime: docker
+    plan: free
+    dockerfilePath: ./automation/Dockerfile
+    dockerContext: ./automation
+    healthCheckPath: /healthz
+    envVars:
+      - key: EMAIL_PROVIDER
+        value: brevo           # Render's free tier blocks SMTP ports; Brevo sends over HTTPS
+      - key: BREVO_API_KEY
+        sync: false            # Brevo → SMTP & API → API keys
+      - key: EMAIL_FROM
+        sync: false            # e.g. TARA <you@gmail.com> — must be a verified Brevo sender
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true
+      - key: N8N_DISABLE_UI
+        value: "true"

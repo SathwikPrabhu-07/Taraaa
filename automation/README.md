@@ -8,7 +8,9 @@ browser triggers through webhooks (`src/services/n8nService.js`).
 | `workflows/welcome-email.json` | `POST /webhook/signup` | A user signs up, or logs in for the first time on a device | `{ "name", "email" }` |
 | `workflows/module-complete-email.json` | `POST /webhook/module-complete` | A user finishes a module quiz | `{ "name", "email", "module" }` |
 
-Each workflow runs **Webhook → Send Email (SMTP) → Respond `{ "ok": true }`**.
+Each workflow runs **Webhook → Compose email → Send email → Respond `{ "ok": true }`**.
+The *Send email* step uses SMTP or [Brevo](https://www.brevo.com)'s HTTPS API, depending on
+`EMAIL_PROVIDER` (`lib/provision.mjs` builds the right node when importing).
 If sending fails, n8n answers HTTP 500, so the app doesn't record the email
 as sent and tries again next time.
 
@@ -46,11 +48,25 @@ curl -X POST http://localhost:5678/webhook/signup \
   -d '{"name":"Test","email":"you@example.com"}'
 ```
 
-## Using a deployed site
+## Hosting (Render)
 
-Browsers can reach `localhost:5678` only while the app runs on the same
-machine. For a deployed site, run n8n on a public URL instead (a server running
-this `docker-compose.yml` with `N8N_WEBHOOK_URL` set, or an n8n Cloud
-workspace). Import the two workflow files there (n8n editor → *Import from
-file*), add an SMTP credential, activate the workflows, and set the
-`VITE_N8N_*` variables to the new URLs.
+`Dockerfile` builds n8n with these workflows baked in. On every start,
+`docker/start.sh` imports the credential and workflows from environment variables
+and activates them, so no persistent disk or manual setup is needed. The
+root `render.yaml` deploys it. See the main README, section *Deploy*.
+
+| Variable | Description |
+| --- | --- |
+| `EMAIL_PROVIDER` | `brevo` on Render free (SMTP ports are blocked there), or `smtp` |
+| `EMAIL_FROM` | Sender, e.g. `TARA <you@gmail.com>` (must be verified in Brevo) |
+| `BREVO_API_KEY` | Brevo API key (provider `brevo`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | SMTP account (provider `smtp`) |
+| `N8N_ENCRYPTION_KEY` | Any random string (Render generates it) |
+| `N8N_DISABLE_UI` | `true` to hide the editor on the public URL |
+
+Try the image locally:
+
+```bash
+docker build -t tara-n8n .
+docker run --rm -p 5678:5678 --env-file .env tara-n8n
+```

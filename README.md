@@ -39,20 +39,24 @@ TARA pairs short lessons and quizzes with an AI assistant that speaks the learne
 │   └── scripts/smoke-test.js End-to-end API check
 ├── automation/               n8n email automations
 │   ├── workflows/            Workflow definitions (welcome, module complete)
+│   ├── lib/provision.mjs     Builds the credential + workflows (SMTP or Brevo)
 │   ├── docker-compose.yml    Local n8n
-│   └── setup.mjs             Imports + activates the workflows
+│   ├── setup.mjs             Imports + activates the workflows locally
+│   └── Dockerfile            n8n image for hosting (Render)
 ├── public/
 │   ├── intro/                Intro frame sequences & videos
 │   └── audio/                Intro music & sound effects
-└── src/                      React app
-    ├── components/           Shared UI (Navbar, TaraWidget, NearbyMap, visual effects…)
-    ├── config/               API base URL, Firebase
-    ├── context/              Language provider
-    ├── data/                 UI strings, quiz bank, lesson translations
-    ├── features/intro/       Intro animation components & hooks
-    ├── hooks/                useLanguage
-    ├── pages/                Route-level pages
-    └── services/             n8n webhook client
+├── src/                      React app
+│   ├── components/           Shared UI (Navbar, TaraWidget, NearbyMap, visual effects…)
+│   ├── config/               API base URL, Firebase
+│   ├── context/              Language provider
+│   ├── data/                 UI strings, quiz bank, lesson translations
+│   ├── features/intro/       Intro animation components & hooks
+│   ├── hooks/                useLanguage
+│   ├── pages/                Route-level pages
+│   └── services/             n8n webhook client, service warm-up
+├── render.yaml               Render Blueprint (backend + n8n)
+└── vercel.json               Vercel config (SPA routing)
 ```
 
 ## Getting started
@@ -108,7 +112,7 @@ node setup.mjs            # import + activate the workflows
 | `GROQ_API_KEY` | for AI | Groq API key. Without it, every endpoint still answers using fallback content |
 | `GROQ_MODEL` | no | Groq model id (default `openai/gpt-oss-120b`) |
 | `PORT` | no | Port to listen on (default `5001`; the next free port is used if it's taken) |
-| `CORS_ORIGINS` | no | Extra allowed origins, comma-separated (localhost is always allowed) |
+| `CORS_ORIGINS` | when deployed | Allowed frontend origins, comma-separated; `*` wildcards allowed, e.g. `https://tara-*.vercel.app` (localhost is always allowed) |
 
 ## API
 
@@ -136,3 +140,57 @@ Every AI endpoint degrades gracefully: if Groq is unreachable or rate-limited, t
 ## Email automations (n8n)
 
 Signing up sends a welcome email, and finishing a module's quiz sends a congratulations email. Both go through n8n webhooks. The workflows are versioned in [automation/](automation/README.md), along with a Docker setup that runs them locally.
+
+## Deploy (Vercel + Render)
+
+The frontend goes on **Vercel**. The backend API and n8n go on **Render**, using [render.yaml](render.yaml).
+
+### Before you start
+
+- **Groq API key**: https://console.groq.com/keys
+- **Brevo account** (free, 300 emails/day): https://www.brevo.com.
+  1. Go to *Senders, Domains & Dedicated IPs → Senders* and add and verify the address you send from.
+  2. Go to *SMTP & API → API keys* and create a key.
+
+  Render's free tier blocks SMTP ports, so hosted n8n sends through Brevo's HTTPS API. Local n8n can keep using Gmail SMTP.
+
+### 1. Render: backend + n8n
+
+1. In Render, choose **New → Blueprint**, pick this repo, and apply.
+2. Fill in the prompted values:
+   - `GROQ_API_KEY`
+   - `BREVO_API_KEY`
+   - `EMAIL_FROM`, for example `TARA <you@gmail.com>`, using the address you verified in Brevo.
+   - Leave `CORS_ORIGINS` empty for now.
+3. When both services are live, note their URLs, for example `https://tara-backend.onrender.com` and `https://tara-n8n.onrender.com`.
+4. Check each one:
+   - Open `…/api/health` on the backend. It should show `"aiConfigured": true`.
+   - Open `…/healthz` on n8n.
+
+### 2. Vercel: frontend
+
+1. In Vercel, choose **Add New → Project** and import this repo. `vercel.json` already sets the Vite build and SPA routing.
+2. Add these environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_BACKEND_URL` | `https://tara-backend.onrender.com` |
+| `VITE_N8N_SIGNUP_WEBHOOK_URL` | `https://tara-n8n.onrender.com/webhook/signup` |
+| `VITE_N8N_MODULE_COMPLETE_WEBHOOK_URL` | `https://tara-n8n.onrender.com/webhook/module-complete` |
+| `VITE_FIREBASE_*` | Same values as your local `.env` |
+
+3. Deploy.
+
+### 3. Connect them
+
+1. On Render, open **tara-backend → Environment** and set `CORS_ORIGINS` to your Vercel URL, for example `https://tara.vercel.app,https://tara-*.vercel.app`. Saving redeploys the service.
+2. In Firebase, open **Authentication → Settings → Authorized domains** and add your Vercel domain. Without this, login fails.
+
+If you change a `VITE_*` variable later, redeploy on Vercel. These values are baked in at build time.
+
+### Free-tier notes
+
+- Render free services sleep after 15 minutes idle and take about a minute to wake up.
+- The app pings both services as soon as it loads. Emails are sent in the background, so the UI never waits for them.
+- n8n is rebuilt from the repo on every start. Its editor UI is turned off in production (`N8N_DISABLE_UI`).
+- On a paid Render instance, SMTP works. You can then set `EMAIL_PROVIDER=smtp` plus the `SMTP_*` variables to send through Gmail instead of Brevo.

@@ -7,6 +7,9 @@
  *
  * Webhook URLs come from VITE_N8N_* environment variables. When a URL is not
  * configured the call is skipped, so the app keeps working without n8n.
+ *
+ * Emails are sent in the background (never awaited by the UI), because a
+ * free-tier n8n host can take up to a minute to wake from sleep.
  */
 
 const WEBHOOKS = {
@@ -14,7 +17,7 @@ const WEBHOOKS = {
   moduleComplete: import.meta.env.VITE_N8N_MODULE_COMPLETE_WEBHOOK_URL,
 };
 
-const REQUEST_TIMEOUT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 90_000;
 
 /**
  * POST a JSON payload to an n8n webhook.
@@ -49,15 +52,45 @@ async function postToWebhook(url, payload, label) {
  * localStorage keys remembering which emails were delivered, per user.
  * Versioned "v2" because the old per-device flags were also set when sending failed.
  */
-export const welcomeEmailKey = (email) => `tara_email_v2:welcome:${email.toLowerCase()}`;
-export const moduleEmailKey = (email, moduleId) => `tara_email_v2:module:${moduleId}:${email.toLowerCase()}`;
+const welcomeEmailKey = (email) => `tara_email_v2:welcome:${email.toLowerCase()}`;
+const moduleEmailKey = (email, moduleId) => `tara_email_v2:module:${moduleId}:${email.toLowerCase()}`;
 
-/** Trigger the welcome email for a newly signed-up user. */
-export function sendWelcomeEmail({ name, email }) {
-  return postToWebhook(WEBHOOKS.signup, { name, email }, 'welcome email');
+/** Send in the background; remember it only when n8n confirms delivery. */
+function sendOnce(key, send, { force = false } = {}) {
+  if (!force && localStorage.getItem(key)) return;
+  send().then(sent => {
+    if (sent) localStorage.setItem(key, 'true');
+  });
 }
 
-/** Trigger the "module completed" email. */
-export function sendModuleCompletionEmail({ name, email, module }) {
-  return postToWebhook(WEBHOOKS.moduleComplete, { name, email, module }, 'module completion email');
+/**
+ * Welcome email. Sent on every signup (`force`), and on the first login of
+ * each user on a device.
+ */
+export function sendWelcomeEmail({ name, email }, { force = false } = {}) {
+  if (!email) return;
+  sendOnce(
+    welcomeEmailKey(email),
+    () => postToWebhook(WEBHOOKS.signup, { name, email }, 'welcome email'),
+    { force },
+  );
+}
+
+/** "Module completed" email, once per user per module. */
+export function sendModuleCompletionEmail({ name, email, moduleId, module }) {
+  if (!email) return;
+  sendOnce(
+    moduleEmailKey(email, moduleId),
+    () => postToWebhook(WEBHOOKS.moduleComplete, { name, email, module }, 'module completion email'),
+  );
+}
+
+/**
+ * Wake a sleeping n8n host early (e.g. Render free tier), so the first email
+ * isn't delayed. The response is opaque and ignored.
+ */
+export function warmUpN8n() {
+  const url = WEBHOOKS.signup || WEBHOOKS.moduleComplete;
+  if (!url) return;
+  fetch(`${new URL(url).origin}/healthz`, { mode: 'no-cors' }).catch(() => {});
 }
