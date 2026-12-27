@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { uiTranslations, quizQuestions } from '../data/uiTranslations'
 import { useLanguage } from '../hooks/useLanguage'
 import { BACKEND_URL } from '../config/api'
-import { sendModuleCompletionEmail } from '../services/n8nService'
+import { sendModuleCompletionEmail, moduleEmailKey } from '../services/n8nService'
 
 // Topic ID → display name mapping
 const TOPIC_NAMES = {
@@ -121,11 +121,11 @@ export default function QuizPage() {
 
       localStorage.setItem('tara-progress', JSON.stringify(progress))
 
-      // Send module completion email (once per module)
-      const moduleKey = `module_${topicName}_done`
-      if (!localStorage.getItem(moduleKey)) {
-        const user = JSON.parse(localStorage.getItem('tara_user') || '{}')
-        if (user.email) {
+      // Send module completion email (once per user per module)
+      const user = JSON.parse(localStorage.getItem('tara_user') || '{}')
+      if (user.email) {
+        const moduleKey = moduleEmailKey(user.email, topicId)
+        if (!localStorage.getItem(moduleKey)) {
           sendModuleCompletionEmail({
             name: user.name || 'User',
             email: user.email,

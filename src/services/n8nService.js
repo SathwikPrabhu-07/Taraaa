@@ -45,6 +45,13 @@ async function postToWebhook(url, payload, label) {
   }
 }
 
+/*
+ * localStorage keys remembering which emails were delivered, per user.
+ * Versioned "v2" because the old per-device flags were also set when sending failed.
+ */
+export const welcomeEmailKey = (email) => `tara_email_v2:welcome:${email.toLowerCase()}`;
+export const moduleEmailKey = (email, moduleId) => `tara_email_v2:module:${moduleId}:${email.toLowerCase()}`;
+
 /** Trigger the welcome email for a newly signed-up user. */
 export function sendWelcomeEmail({ name, email }) {
   return postToWebhook(WEBHOOKS.signup, { name, email }, 'welcome email');

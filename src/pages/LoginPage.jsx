@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import { auth } from '../config/firebase'
-import { sendWelcomeEmail } from '../services/n8nService'
+import { sendWelcomeEmail, welcomeEmailKey } from '../services/n8nService'
 import Hyperspeed from '../components/Hyperspeed'
 
 // Map Firebase error codes → friendly messages
@@ -110,7 +110,7 @@ export default function LoginPage() {
 
         // Send welcome email via n8n (only remembered as sent if it succeeded)
         if (await sendWelcomeEmail(userData)) {
-          localStorage.setItem('tara_welcome_sent', 'true')
+          localStorage.setItem(welcomeEmailKey(trimEmail), 'true')
         }
 
         navigate('/language')
@@ -140,9 +140,9 @@ export default function LoginPage() {
       localStorage.setItem('tara_user', JSON.stringify(userData))
 
       // Send welcome email only once
-      const alreadyWelcomed = localStorage.getItem('tara_welcome_sent')
+      const alreadyWelcomed = localStorage.getItem(welcomeEmailKey(userData.email))
       if (!alreadyWelcomed && (await sendWelcomeEmail(userData))) {
-        localStorage.setItem('tara_welcome_sent', 'true')
+        localStorage.setItem(welcomeEmailKey(userData.email), 'true')
       }
 
       navigate('/language')
